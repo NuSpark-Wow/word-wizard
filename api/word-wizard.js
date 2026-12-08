@@ -35,6 +35,45 @@ async function underLimit(req) {
   } catch (e) { return true; }
 }
 
+
+function parseJSON(text) {
+  text = (text || "").replace(/```json|```/gi, "").trim();
+  const s = text.indexOf("{"), e = text.lastIndexOf("}");
+  if (s < 0 || e < 0) throw new Error("no json");
+  let body = text.slice(s, e + 1).replace(/,\s*([}\]])/g, "$1");
+  return JSON.parse(body);
+}
+
+// Asks Claude, and tries a second time if the first answer can't be read
+async function askClaude(system, content, maxTokens, temperature) {
+  let lastErr;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const body = {
+        model: MODEL,
+        max_tokens: maxTokens,
+        system: system + (attempt ? "\n\nIMPORTANT: Reply with valid JSON only. No text before or after it." : ""),
+        messages: [{ role: "user", content }]
+      };
+      if (temperature !== undefined) body.temperature = temperature;
+      const r = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "x-api-key": process.env.ANTHROPIC_API_KEY,
+          "anthropic-version": "2023-06-01",
+          "content-type": "application/json"
+        },
+        body: JSON.stringify(body)
+      });
+      const data = await r.json();
+      if (!r.ok) { lastErr = new Error("api " + r.status + " " + JSON.stringify(data).slice(0, 300)); continue; }
+      const text = (data.content || []).map(b => b.text || "").join("");
+      return parseJSON(text);
+    } catch (e) { lastErr = e; }
+  }
+  throw lastErr;
+}
+
 const SYSTEM = `You are The Word Wizard, a friendly word expert inside Learn...Wow!, an adult learning site that also welcomes families.
 The visitor enters a word. Reply with ONLY a JSON object, no other text, using exactly these keys:
 
@@ -81,32 +120,10 @@ export default async function handler(req, res) {
   }
 
   try {
-    const r = await fetch("https://api.anthropic.com/v1/messages", {
-      method: "POST",
-      headers: {
-        "x-api-key": process.env.ANTHROPIC_API_KEY,
-        "anthropic-version": "2023-06-01",
-        "content-type": "application/json"
-      },
-      body: JSON.stringify({
-        model: MODEL,
-        max_tokens: 1200,
-        system: SYSTEM,
-        messages: [{ role: "user", content: `Word: ${word}` }]
-      })
-    });
-    const data = await r.json();
-    if (!r.ok) {
-      console.error("Anthropic error", data);
-      return res.status(502).json({ error: "The Wizard's wand fizzled. Please try again." });
-    }
-    let text = (data.content || []).map(b => b.text || "").join("").trim();
-    text = text.replace(/^```(json)?/i, "").replace(/```$/, "").trim();
-    const start = text.indexOf("{"), end = text.lastIndexOf("}");
-    const result = JSON.parse(text.slice(start, end + 1));
+    const result = await askClaude(SYSTEM, `Word: ${word}`, 1800);
     return res.status(200).json(result);
   } catch (e) {
-    console.error(e);
+    console.error("Word Wizard error", e);
     return res.status(500).json({ error: "The Wizard's wand fizzled. Please try again." });
   }
 }
