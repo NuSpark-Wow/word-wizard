@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>The Word Wizard | Learn...Wow!</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@700;800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--c1:#0f6466;--c2:#083b3e;--gold:#f0b13c;--box:#062c2e;}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Inter',system-ui,sans-serif;background:transparent}
+  .wg{max-width:1000px;margin:0 auto;border-radius:28px;padding:30px 22px 28px;text-align:center;color:#fff;
+      background:linear-gradient(180deg,var(--c1) 0%,var(--c2) 100%)}
+  .kick{color:var(--gold);font-weight:600;letter-spacing:.22em;font-size:13px;margin-bottom:12px;text-transform:uppercase}
+  h1{font-family:'Fraunces',Georgia,serif;font-weight:700;font-size:clamp(32px,8vw,52px);margin:0 0 8px;line-height:1.1}
+  .sub{font-family:'Fraunces',Georgia,serif;color:var(--gold);font-weight:600;font-size:clamp(18px,4.5vw,24px);margin:0 0 10px}
+  .lead{margin:0 auto;max-width:620px;font-size:clamp(15px,3.8vw,18px);color:#eef0f2}
+  .lead b{color:var(--gold)}
+  .mrp{width:170px;height:auto;display:block;margin:14px auto 6px}
+  .bar{display:flex;align-items:center;border:2px solid var(--gold);border-radius:999px;background:var(--box);padding:6px;margin-top:8px}
+  .bar input{flex:1;min-width:0;background:transparent;border:none;outline:none;color:#fff;font-size:18px;padding:10px 14px;font-family:inherit}
+  .btn{border:none;cursor:pointer;font-family:inherit;font-weight:700}
+  .go{background:var(--gold);color:#1b1b1b;border-radius:999px;padding:12px 24px;font-size:17px;white-space:nowrap}
+  .go:hover{filter:brightness(1.08)}
+  .fields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px;text-align:left}
+  .fields label{display:block;font-size:13px;font-weight:700;color:var(--gold);margin:0 0 5px 8px}
+  .fields input{width:100%;background:var(--box);border:2px solid var(--gold);border-radius:999px;color:#fff;font-size:17px;padding:11px 16px;outline:none;font-family:inherit}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .two .go{width:100%}
+  .ghost{background:transparent;border:2px solid var(--gold)!important;color:var(--gold)}
+  .chipsrow{display:flex;gap:10px;margin-top:10px}
+  .pill{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25)!important;color:#fff;border-radius:999px;padding:7px 16px;font-size:14px}
+  .pill.active{background:var(--gold);color:#1b1b1b}
+  .chips{display:none;flex-wrap:wrap;gap:6px;margin-top:8px;justify-content:flex-start}
+  .chips span{background:#fff;color:#222;border-radius:999px;padding:4px 11px;font-weight:700;font-size:13px;cursor:pointer}
+  .chips span:after{content:" ✕";color:#c0392b}
+  .try{margin-top:12px;font-size:15px;color:#e3e6e8}
+  .try a{color:var(--gold);text-decoration:underline;text-underline-offset:4px;cursor:pointer;margin:0 3px}
+  .loading{display:none;color:var(--gold);font-weight:700;margin-top:16px}
+  .loading .spin{display:inline-block;animation:wob 1s ease-in-out infinite}
+  @keyframes wob{0%,100%{transform:rotate(-15deg)}50%{transform:rotate(20deg)}}
+  .err{display:none;background:#fff3f2;color:#8a1c1c;border-radius:14px;padding:11px 14px;margin-top:14px;font-weight:600;text-align:left}
+  .card{display:none;background:#fffaf0;color:#222;border-radius:18px;margin-top:16px;padding:18px 20px;text-align:left;border-top:6px solid var(--gold)}
+  .card h2{font-family:'Fraunces',Georgia,serif;color:var(--c2);margin:0;font-size:30px}
+  .card h3{margin:16px 0 6px;font-size:12.5px;text-transform:uppercase;letter-spacing:1.5px;color:var(--c1)}
+  .card p{margin:0;line-height:1.6;font-size:16px}
+  .card b{color:var(--c2)}
+  .controls{display:none;gap:7px;margin-top:14px;flex-wrap:wrap;justify-content:center}
+  .controls .btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.25);color:#fff;font-size:13px;padding:7px 12px;border-radius:999px}
+  .controls .btn:hover{background:rgba(255,255,255,.22)}
+  .bar,.fields,.chipsrow,.chips,.two,.card,.err{max-width:760px;margin-left:auto;margin-right:auto}
+  @media(max-width:600px){.fields{grid-template-columns:1fr}.go{padding:11px 18px;font-size:16px}}
+
+  .wordline{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+  .pron{color:#5b6b6c;font-size:15px}
+  .say{background:var(--c1);color:#fff;font-size:13px;padding:5px 11px;border-radius:999px}
+  .pos{display:inline-block;background:var(--gold);color:#1b1b1b;font-weight:700;font-size:12px;border-radius:999px;padding:3px 10px;margin-top:6px}
+  .sent{background:#fff;border:1px solid #e6e0d2;border-radius:12px;padding:10px 12px;margin-top:6px;line-height:1.6;font-size:16px}
+  .tag{display:inline-block;font-size:11px;font-weight:700;color:#fff;background:var(--c1);border-radius:6px;padding:2px 7px;margin-right:6px}
+  .note{font-size:13.5px;color:#5b6b6c;font-style:italic;margin-top:5px}
+  .pills{display:flex;flex-wrap:wrap;gap:6px}
+  .pills span{background:#e8f3f3;color:var(--c2);border:1px solid #bfdcdc;border-radius:999px;padding:4px 11px;font-weight:600;font-size:14px}
+  .pills small{color:#5b6b6c}
+  .mist{background:#fff4dc;border:1px solid #f0d48e;border-radius:12px;padding:9px 12px;margin-top:6px;font-size:15.5px;line-height:1.55}
+  .x{color:#b03a2e;font-weight:800}.ok{color:#2e7d32;font-weight:800}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  @media(max-width:600px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wg">
+  <div class="kick">Learn...Wow! Word Wizard</div>
+  <h1>The Word Wizard</h1>
+  <p class="sub">Every word has a story.</p>
+  <p class="lead"><b>Enter a word</b> and get its meaning, how to say it, and two Learn...Wow! facts that use it.</p>
+  <svg class="mrp" viewBox="0 0 170 150" xmlns="http://www.w3.org/2000/svg" aria-label="Cartoon Mr. Paul">
+  <path d="M22 150 Q22 104 72 98 Q122 104 122 150 Z" fill="#1d1d22"/>
+  <path d="M58 99 L72 122 L86 99 Z" fill="#a9c8ec"/>
+  <path d="M70 104 L74 104 L75 120 L72 124 L69 120 Z" fill="#1d1d22"/>
+  <path d="M40 118 Q48 126 56 140 M104 118 Q96 126 88 140" stroke="#33333a" stroke-width="1.5" fill="none"/>
+  <ellipse cx="72" cy="94" rx="11" ry="7" fill="#f3c6a6"/>
+  <ellipse cx="38" cy="60" rx="6" ry="9" fill="#f3c6a6"/><ellipse cx="106" cy="60" rx="6" ry="9" fill="#f3c6a6"/>
+  <ellipse cx="72" cy="56" rx="32" ry="37" fill="#f6cfb3"/>
+  <path d="M41 62 Q36 36 50 26 Q44 40 46 60 Z" fill="#e7e7ea" stroke="#c9c9cf"/>
+  <path d="M103 62 Q108 36 94 26 Q100 40 98 60 Z" fill="#e7e7ea" stroke="#c9c9cf"/>
+  <path d="M50 26 Q72 14 94 26 Q72 21 50 26 Z" fill="#ececef"/>
+  <path d="M56 24 Q72 30 88 24" stroke="#d4d4da" fill="none"/>
+  <rect x="46" y="49" width="22" height="15" rx="4" fill="#eef4fb" stroke="#4a4a52" stroke-width="3"/>
+  <rect x="76" y="49" width="22" height="15" rx="4" fill="#eef4fb" stroke="#4a4a52" stroke-width="3"/>
+  <path d="M68 55 L76 55" stroke="#4a4a52" stroke-width="3"/>
+  <circle cx="57" cy="57" r="2.6" fill="#2b2b30"/><circle cx="87" cy="57" r="2.6" fill="#2b2b30"/>
+  <path d="M50 45 q7-3 13 0 M81 45 q7-3 13 0" stroke="#bdbdc4" stroke-width="2" fill="none"/>
+  <path d="M72 60 q-4 9 1 11" stroke="#d99a7b" stroke-width="1.6" fill="none"/>
+  <circle cx="51" cy="73" r="5" fill="#f2a3a0" opacity=".55"/><circle cx="93" cy="73" r="5" fill="#f2a3a0" opacity=".55"/>
+  <path d="M60 78 Q72 88 84 78" stroke="#8a3b2f" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+  <path d="M112 122 Q124 112 128 98" stroke="#1d1d22" stroke-width="11" fill="none" stroke-linecap="round"/>
+  <g transform="rotate(14 140 72)">
+    <rect x="118" y="50" width="44" height="54" rx="4" fill="#e9a93a" stroke="#7a4d0a" stroke-width="2"/>
+    <rect x="122" y="54" width="36" height="46" rx="3" fill="#c98d1c"/>
+    <text x="140" y="74" font-size="6" font-weight="bold" text-anchor="middle" fill="#2b1a05" font-family="Arial">DICTIONARY</text>
+    <text x="140" y="88" font-size="9" text-anchor="middle" fill="#2b1a05" font-family="Georgia">A–Z</text>
+  </g>
+  <circle cx="129" cy="98" r="7" fill="#f6cfb3"/>
+</svg>
+  <div class="bar">
+    <input id="wordIn" type="text" autocomplete="off" autocapitalize="off" maxlength="40" aria-label="Enter a word">
+    <button class="btn go" id="castBtn">Ask the Wizard</button>
+  </div>
+  <div class="chipsrow">
+    <button class="btn pill" id="eraseBtn">⌫ Erase</button>
+    <button class="btn pill" id="clearBtn">✕ Clear</button>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="try">Try: <a data-w="serendipity">serendipity</a> · <a data-w="affect">affect</a> · <a data-w="quick">quick</a> · <a data-w="unbelievable">unbelievable</a></div>
+  <div class="loading" id="loading"><span class="spin">🪄</span> The Wizard is working his magic…</div>
+  <div class="err" id="err"></div>
+  <div class="card" id="card"></div>
+  <div class="controls" id="controls">
+    <button class="btn" id="readBtn">🔊 Read It to Me</button>
+    <button class="btn" id="stopBtn">⏹ Stop</button>
+    <button class="btn" id="pauseBtn">⏸ Pause</button>
+    <button class="btn" id="restartBtn">↻ Restart</button>
+    <button class="btn" id="closeBtn">✕ Close</button>
+    <button class="btn" id="backBtn">⟲ Back to Start</button>
+  </div>
+</div>
+<script>const HEIGHT_MSG = "lwww-height";
+const $ = id => document.getElementById(id);
+const esc = s => (s || "").toString().replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+const fmt = s => esc(s).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/\*(.+?)\*/g, "<i>$1</i>");
+const plain = s => (s || "").replace(/\*+/g, "");
+let paused = false;
+function speak(text){
+  if (!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel(); paused = false; $("pauseBtn").textContent = "⏸ Pause";
+  const u = new SpeechSynthesisUtterance(text); u.rate = 0.95; speechSynthesis.speak(u);
+}
+function hush(){ if ("speechSynthesis" in window) speechSynthesis.cancel(); paused = false; $("pauseBtn").textContent = "⏸ Pause"; }
+$("stopBtn").onclick = hush;
+$("pauseBtn").onclick = () => {
+  if (!("speechSynthesis" in window)) return;
+  if (paused) { speechSynthesis.resume(); paused = false; $("pauseBtn").textContent = "⏸ Pause"; }
+  else if (speechSynthesis.speaking) { speechSynthesis.pause(); paused = true; $("pauseBtn").textContent = "▶ Resume"; }
+};
+/* Erase (tap a word to erase it) and Clear for every text box */
+let activeBox = null;
+function drawChips(){
+  const box = $("chips"); box.innerHTML = "";
+  if (!activeBox) return;
+  const arr = activeBox.value.trim().split(/\s+/).filter(Boolean);
+  arr.forEach((w, i) => {
+    const s = document.createElement("span"); s.textContent = w;
+    s.onclick = () => { arr.splice(i, 1); activeBox.value = arr.join(" "); drawChips(); };
+    box.appendChild(s);
+  });
+}
+document.querySelectorAll("input[type=text]").forEach(inp => {
+  inp.addEventListener("focus", () => { activeBox = inp; if ($("chips").style.display === "flex") drawChips(); });
+  inp.addEventListener("input", () => { if ($("chips").style.display === "flex") drawChips(); });
+});
+activeBox = document.querySelector("input[type=text]");
+$("eraseBtn").onclick = () => {
+  const on = $("chips").style.display !== "flex";
+  $("chips").style.display = on ? "flex" : "none";
+  $("eraseBtn").classList.toggle("active", on);
+  if (on) drawChips();
+};
+$("clearBtn").onclick = () => { document.querySelectorAll("input[type=text]").forEach(i => i.value = ""); drawChips(); activeBox && activeBox.focus(); };
+function showErr(m){ $("err").textContent = m; $("err").style.display = "block"; }
+function sendHeight(){
+  requestAnimationFrame(() => {
+    const el = document.querySelector(".wg");
+    const h = Math.ceil(el ? el.getBoundingClientRect().height : document.body.scrollHeight);
+    try { window.parent.postMessage({ type: HEIGHT_MSG, h }, "*"); } catch (e) {}
+  });
+}
+if (window.ResizeObserver) { try { new ResizeObserver(sendHeight).observe(document.querySelector(".wg")); } catch (e) {} }
+window.addEventListener("load", sendHeight);
+window.addEventListener("resize", sendHeight);
+function resetView(){
+  hush(); $("card").style.display = "none"; $("controls").style.display = "none"; $("err").style.display = "none";
+  $("chips").style.display = "none"; $("eraseBtn").classList.remove("active");
+}
+
+const API = "/api/word-wizard";
+const input = $("wordIn");
+let lastWord = "", lastData = null;
+document.querySelectorAll(".try a").forEach(a => a.onclick = () => { input.value = a.dataset.w; ask(); });
+async function ask(word){
+  word = (word || input.value).trim();
+  if (!word) { input.focus(); return; }
+  lastWord = word; resetView(); $("loading").style.display = "block";
+  try {
+    const r = await fetch(API, { method:"POST", headers:{ "Content-Type":"application/json" }, body: JSON.stringify({ word }) });
+    const d = await r.json(); $("loading").style.display = "none";
+    if (!r.ok || d.error) throw new Error(d.error || "Something went wrong.");
+    if (d.valid === false) { showErr(d.message || "The Wizard couldn't find that word. Check the spelling and try again."); return; }
+    lastData = d; render(d);
+  } catch (e) { $("loading").style.display = "none"; showErr(e.message || "The Wizard's wand fizzled. Please try again."); }
+}
+$("castBtn").onclick = () => ask();
+input.addEventListener("keydown", e => { if (e.key === "Enter") ask(); });
+function render(d){
+  const L = a => Array.isArray(a) ? a.filter(Boolean) : [];
+  const syn = L(d.synonyms).slice(0,3), ps = L(d.prefix_suffix), forms = L(d.other_forms), mist = L(d.common_mistakes);
+  $("card").innerHTML = `
+    <div class="wordline"><h2>${esc(d.word)}</h2>
+      ${d.pronunciation ? `<span class="pron">/ ${esc(d.pronunciation)} /</span>` : ""}
+      <button class="btn say" id="sayBtn">🔊 Hear it</button></div>
+    ${d.part_of_speech ? `<span class="pos">${esc(d.part_of_speech)}</span>` : ""}
+    <h3>Definition</h3><p>${fmt(d.definition)}</p>
+    <h3>Learn...Wow! Sentences</h3>
+    <div class="sent"><span class="tag">SUBJECT</span>${fmt(d.subject_sentence)}</div>
+    <div class="sent"><span class="tag">OBJECT</span>${fmt(d.object_sentence)}</div>
+    ${d.noun_form_note ? `<div class="note">${fmt(d.noun_form_note)}</div>` : ""}
+    <div class="grid2">
+      ${syn.length ? `<div><h3>Synonyms</h3><div class="pills">${syn.map(s => `<span>${esc(s)}</span>`).join("")}</div></div>` : ""}
+      ${forms.length ? `<div><h3>Other Forms</h3><div class="pills">${forms.map(f => `<span>${esc(f.word)} <small>${esc(f.part_of_speech)}</small></span>`).join("")}</div></div>` : ""}
+    </div>
+    ${ps.length ? `<h3>Prefix &amp; Suffix</h3><p>${ps.map(p => `<b>${esc(p.part)}</b> (${esc(p.type)}) means “${esc(p.meaning)}”`).join("<br>")}</p>` : ""}
+    ${mist.length ? `<h3>Common Mistakes</h3>${mist.map(m => `<div class="mist"><span class="x">✗</span> ${fmt(m.mistake)}<br><span class="ok">✓</span> ${fmt(m.fix)}</div>`).join("")}` : ""}`;
+  $("card").style.display = "block"; $("controls").style.display = "flex";
+  $("sayBtn").onclick = () => speak(d.word);
+}
+$("readBtn").onclick = () => {
+  const d = lastData; if (!d) return;
+  const t = [d.word + ". " + (d.part_of_speech || "") + ".", plain(d.definition), plain(d.subject_sentence), plain(d.object_sentence)];
+  if (d.synonyms && d.synonyms.length) t.push("Synonyms: " + d.synonyms.slice(0,3).join(", ") + ".");
+  speak(t.join(" "));
+};
+$("restartBtn").onclick = () => { if (lastWord) ask(lastWord); };
+$("closeBtn").onclick = () => { hush(); $("card").style.display = "none"; $("controls").style.display = "none"; };
+$("backBtn").onclick = () => { resetView(); input.value = ""; lastWord = ""; lastData = null; input.focus(); };
+</script>
+</body>
+</html>
