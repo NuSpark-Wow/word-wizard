@@ -31,6 +31,7 @@
   .chipsrow{display:flex;gap:10px;margin-top:10px}
   .pill{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.25)!important;color:#fff;border-radius:999px;padding:7px 16px;font-size:14px}
   .pill.active{background:var(--gold);color:#1b1b1b}
+  .pill.mic-on{background:#d9364a;border-color:#d9364a!important;color:#fff}
   .chips{display:none;flex-wrap:wrap;gap:6px;margin-top:8px;justify-content:flex-start}
   .chips span{background:#fff;color:#222;border-radius:999px;padding:4px 11px;font-weight:700;font-size:13px;cursor:pointer}
   .chips span:after{content:" ✕";color:#c0392b}
@@ -107,6 +108,7 @@
     <button class="btn go" id="castBtn">Ask the Wizard</button>
   </div>
   <div class="chipsrow">
+    <button class="btn pill" id="micBtn" aria-label="Speak (mic)">🎤 Speak</button>
     <button class="btn pill" id="eraseBtn">⌫ Erase</button>
     <button class="btn pill" id="clearBtn">✕ Clear</button>
   </div>
@@ -124,6 +126,121 @@
     <button class="btn" id="backBtn">⟲ Back to Start</button>
   </div>
 </div>
+<script>/* ===== LearnWow add-on: mic stays on until you send + Erase / Clear under each box ===== */
+(function(){
+  /* ---------- 1. MIC STAYS ON ---------- */
+  var Native = window.SpeechRecognition || window.webkitSpeechRecognition;
+  var active = [];
+  var starter = null;
+  var isAndroid = /Android/i.test(navigator.userAgent);
+  function mkRes(t, fin, c){ var r = [{ transcript: t, confidence: c || 0.9 }]; r.isFinal = fin; r.item = function(i){ return this[i]; }; return r; }
+  function spaced(list){ for (var i = 1; i < list.length; i++) { var t = list[i][0].transcript; if (t && !/^\s/.test(t)) list[i] = mkRes(" " + t, list[i].isFinal, list[i][0].confidence); } return list; }
+  function LWRec(){
+    this._et = document.createElement("span");
+    this.lang = ""; this.continuous = false; this.interimResults = false; this.maxAlternatives = 1; this.grammars = null;
+    var ev = ["result","end","error","start","audiostart","audioend","soundstart","soundend","speechstart","speechend","nomatch"];
+    for (var i = 0; i < ev.length; i++) this["on" + ev[i]] = null;
+    this._on = false;
+  }
+  LWRec.prototype.addEventListener = function(t, f, o){ this._et.addEventListener(t, f, o); };
+  LWRec.prototype.removeEventListener = function(t, f, o){ this._et.removeEventListener(t, f, o); };
+  LWRec.prototype.dispatchEvent = function(e){ return this._et.dispatchEvent(e); };
+  LWRec.prototype._emit = function(type, props){
+    var e = new Event(type);
+    if (props) for (var k in props) { try { Object.defineProperty(e, k, { value: props[k] }); } catch(x){} }
+    var h = this["on" + type];
+    if (typeof h === "function") { try { h.call(this, e); } catch(x){ setTimeout(function(){ throw x; }); } }
+    this._et.dispatchEvent(e);
+  };
+  LWRec.prototype.start = function(){
+    if (this._on) throw new Error("Already listening");
+    this._on = true; this._stopping = false; this._muted = false; this._fatal = false;
+    this._done = []; this._cur = []; this._t0 = Date.now();
+    this._starter = (starter && Date.now() - starter.t < 1500) ? starter.el : null;
+    active.push(this);
+    try { this._seg(true); }
+    catch(e){ this._on = false; active.splice(active.indexOf(this), 1); throw e; }
+  };
+  LWRec.prototype._seg = function(first){
+    var self = this, n = new Native();
+    this._n = n;
+    n.lang = this.lang || "en-US";
+    n.continuous = !isAndroid;
+    n.interimResults = !!this.interimResults;
+    n.maxAlternatives = this.maxAlternatives || 1;
+    if (first) {
+      n.onstart = function(){ if (self._n === n) self._emit("start"); };
+      n.onaudiostart = function(){ if (self._n === n) self._emit("audiostart"); };
+    }
+    n.onresult = function(e){
+      if (self._n !== n || self._muted) return;
+      var cur = [];
+      for (var i = 0; i < e.results.length; i++) { var r = e.results[i]; cur.push(mkRes(r[0].transcript, r.isFinal, r[0].confidence)); }
+      self._cur = cur;
+      self._emit("result", { results: spaced(self._done.concat(cur)), resultIndex: self._done.length + (e.resultIndex || 0), emma: null, interpretation: null });
+    };
+    n.onerror = function(e){
+      if (self._n !== n) return;
+      var err = e.error;
+      if (err === "no-speech" || err === "aborted") return;   // quiet pause: just keep listening
+      self._fatal = true;
+      self._emit("error", { error: err, message: e.message || "" });
+    };
+    n.onend = function(){
+      if (self._n !== n) return;
+      for (var i = 0; i < self._cur.length; i++) { var r = self._cur[i]; if (r[0].transcript.trim()) self._done.push(mkRes(r[0].transcript, true, r[0].confidence)); }
+      self._cur = [];
+      if (!self._stopping && !self._fatal && !document.hidden && Date.now() - self._t0 < 300000) {
+        setTimeout(function(){
+          if (self._stopping || !self._on) return self._finish();
+          try { self._seg(false); } catch(x){ self._finish(); }
+        }, 60);
+        return;
+      }
+      self._finish();
+    };
+    n.start();
+  };
+  LWRec.prototype._finish = function(){
+    if (!this._on) return;
+    this._on = false; this._n = null;
+    var i = active.indexOf(this); if (i >= 0) active.splice(i, 1);
+    this._emit("end");
+  };
+  LWRec.prototype.stop = function(){
+    if (!this._on) return;
+    var self = this; this._stopping = true;
+    try { if (this._n) this._n.stop(); else this._finish(); } catch(e){ this._finish(); }
+    setTimeout(function(){ self._finish(); }, 2500);
+  };
+  LWRec.prototype.abort = function(){
+    if (!this._on) return;
+    var self = this; this._stopping = true; this._muted = true;
+    try { if (this._n) this._n.abort(); } catch(e){}
+    setTimeout(function(){ self._finish(); }, 800);
+  };
+  if (Native) { window.SpeechRecognition = LWRec; window.webkitSpeechRecognition = LWRec; }
+
+  function micLike(el, r){
+    if (r._starter && (r._starter === el || r._starter.contains(el) || el.contains(r._starter))) return true;
+    var s = (el.id || "") + " " + (typeof el.className === "string" ? el.className : "") + " " + (el.getAttribute("aria-label") || "") + " " + (el.textContent || "");
+    return /mic|🎤|👂|⏹|■/i.test(s);
+  }
+  // Clicking Ask / Send / Go (or any other button) turns the mic off; the mic button itself still toggles it.
+  document.addEventListener("click", function(e){
+    var b = e.target && e.target.closest && e.target.closest("button, [role=button], a, input[type=submit], input[type=button], .btn");
+    if (!b) return;
+    if (!active.length) { starter = { el: b, t: Date.now() }; return; }
+    active.slice().forEach(function(r){ if (!micLike(b, r)) r.abort(); });
+  }, true);
+  document.addEventListener("keydown", function(e){
+    if (e.key !== "Enter" || !active.length) return;
+    var t = e.target;
+    if (t && (t.tagName === "INPUT" || (t.tagName === "TEXTAREA" && !e.shiftKey))) active.slice().forEach(function(r){ r.abort(); });
+  }, true);
+  document.addEventListener("visibilitychange", function(){ if (document.hidden) active.slice().forEach(function(r){ r.stop(); }); });
+})();
+</script>
 <script>const HEIGHT_MSG = "lwww-height";
 const $ = id => document.getElementById(id);
 const esc = s => (s || "").toString().replace(/[&<>"]/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
@@ -166,6 +283,27 @@ $("eraseBtn").onclick = () => {
   if (on) drawChips();
 };
 $("clearBtn").onclick = () => { document.querySelectorAll("input[type=text]").forEach(i => i.value = ""); drawChips(); activeBox && activeBox.focus(); };
+
+/* 🎤 Speak: mic stays on through pauses until you tap the main button */
+(function(){
+  var R = window.SpeechRecognition || window.webkitSpeechRecognition, btn = $("micBtn"), rec = null;
+  if (!R) { btn.style.display = "none"; return; }
+  btn.onclick = function(){
+    if (rec) { try { rec.stop(); } catch(x){} return; }
+    var f = activeBox || document.querySelector("input[type=text]");
+    rec = new R(); rec.lang = "en-US"; rec.continuous = true; rec.interimResults = true;
+    var base = f.value && f.value.trim() ? f.value.replace(/\s+$/, "") + " " : "";
+    rec.onresult = function(e){
+      var t = ""; for (var i = 0; i < e.results.length; i++) t += e.results[i][0].transcript;
+      f.value = (base + t.replace(/^\s+/, "")).replace(/\s+/g, " ");
+      if ($("chips").style.display === "flex") drawChips();
+    };
+    rec.onend = function(){ rec = null; btn.textContent = "🎤 Speak"; btn.classList.remove("mic-on"); };
+    rec.onerror = function(){};
+    try { rec.start(); } catch(x){ rec = null; return; }
+    btn.textContent = "⏹ Stop mic"; btn.classList.add("mic-on");
+  };
+})();
 function showErr(m){ $("err").textContent = m; $("err").style.display = "block"; }
 function sendHeight(){
   requestAnimationFrame(() => {
